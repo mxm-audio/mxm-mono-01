@@ -1,6 +1,6 @@
 # mxm-mono-01 — pre-conversion reference, captured at M0
 
-`plans/plan-modulation-routing.md` (in the private archive) M0. **These figures stop existing once the conversion starts**,
+Step M0 of the modulation conversion. **These figures stop existing once the conversion starts**,
 which is why they are captured first and committed rather than re-derived later.
 
 Produced by `plugins/mxm-mono-01/src/lib.rs`'s `baseline` module:

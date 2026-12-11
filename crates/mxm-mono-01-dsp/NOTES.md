@@ -3,9 +3,8 @@
 The detail behind this folder's AGENTS.md: history, measurements, rationale and worked examples. AGENTS.md is the contract; this file is the reference it links to.
 
 *Since the split (2026-10-06):* `docs/filters/`, `docs/oscillators/`, `docs/modulation/` and
-`mxm-measure` are in [mxm-kit](https://github.com/mxm-audio/mxm-kit), `dsp-lab` (with the `../dsp-lab/`
-paths below) is in [mxm-tools](https://github.com/mxm-audio/mxm-tools), and the `plans/` cited here
-are in the private archive.
+`mxm-measure` are in [mxm-kit](https://github.com/mxm-audio/mxm-kit), and `dsp-lab` (with the
+`../dsp-lab/` paths below) is in [mxm-tools](https://github.com/mxm-audio/mxm-tools).
 
 ## Ownership: the spikes live in dsp-lab
 

@@ -682,10 +682,9 @@ pub fn paint(ui: &mut Ui, tokens: &Tokens, leaf: &Leaf, rect: Rect, live: &mut L
 
 /// Draws one section's body: its tree, shown in `ui`.
 ///
-/// The layout lab (`apps/mxm-layout-lab`, in the private archive since the split) draws these real
-/// cards through this. `disclosed` is not read — the Advanced disclosure keeps its state in egui's
-/// memory under [`mxm_ui::shell::disclosure_id`] — and stays in the signature so that caller is
-/// unchanged.
+/// The layout lab draws these real cards through this. `disclosed` is not read — the Advanced
+/// disclosure keeps its state in egui's memory under [`mxm_ui::shell::disclosure_id`] — and stays
+/// in the signature so that caller is unchanged.
 #[allow(clippy::too_many_arguments)]
 pub fn draw(
     ui: &mut Ui,

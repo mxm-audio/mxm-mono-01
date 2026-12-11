@@ -65,8 +65,7 @@ editor*): with `MXM_DEV_CC` in the process environment, CC 119 selects a categor
   size (`visuals::panel_height`), route stacks theirs (`mxm_modulation_params::ui::stack_size`).
 - **The Advanced disclosure's state is egui's** (`disclosure_id("Advanced")`, CC 118 through
   `editor::set_advanced`); its body is reserved open, so opening it never grows the card.
-- `sections::draw` keeps its signature for `apps/mxm-layout-lab` (in the private archive since the
-  split); `disclosed` is no longer read.
+- `sections::draw` keeps its signature for the layout lab; `disclosed` is no longer read.
 - `every_card_passes_the_tree_checks_in_every_state`: every card at Init, Advanced open, every route
   at full negative depth, and a note sounding.
 
@@ -162,7 +161,7 @@ init patch at zero depth** (the owner's ruling;
   defects recorded in [`docs/known-issues.md`](https://github.com/mxm-audio/mxm-kit/blob/main/docs/known-issues.md), so the recorded diagnosis cannot go stale
   silently. If it fails, recheck the diagnosis before changing the number.
 - **`editor`, `params` and `telemetry` are public**, with the `Section` enum, its `SECTIONS`,
-  `title()` and the card grouping, **permanently**, so `apps/mxm-layout-lab` (private archive) draws these real cards
+  `title()` and the card grouping, **permanently**, so the layout lab draws these real cards
   ([NOTES.md § `editor`, `params` and `telemetry`](NOTES.md#editor-params-and-telemetry-are-public)).
 - **Activation refuses a rate the DSP cannot hold**: `activate` returns `false`, before anything
   changes, for a non-finite rate or one below `mxm_mono_01_dsp::MIN_SAMPLE_RATE`

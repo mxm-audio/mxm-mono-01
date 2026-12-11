@@ -2,9 +2,6 @@
 
 The detail behind this folder's AGENTS.md: history, measurements, rationale and worked examples. AGENTS.md is the contract; this file is the reference it links to.
 
-*Since the split (2026-10-06):* the `plans/` cited below are the design history, in the private
-archive.
-
 ## Permanent identifiers
 
 **`CLAP_ID` has been changed once, and will not be again.** MXM-101 became `mxm-mono-01` while the
@@ -81,7 +78,7 @@ layout's: the body's `SPACE_3` rhythm, with the `add_space` it put on top as pad
   reserves its body open, so opening it never grows the card or moves anything outside it; the
   routes under it move down into the room at the card's foot. Its body sits in a row that spans the
   card, so the separator over it does.
-- `sections::draw` stays for `apps/mxm-layout-lab` (in the private archive since the split), with its signature: it builds the section's tree
+- `sections::draw` stays for the layout lab, with its signature: it builds the section's tree
   and shows it, and its `disclosed` argument is no longer read.
 - `every_card_passes_the_tree_checks_in_every_state` runs `mxm_plugin_test::tree_checks` over every
   card at Init, with Advanced open, with every route revealed at full negative depth (closed and
@@ -235,8 +232,7 @@ way — the decision `mxm-mono-00` and `mxm-mono-pr1` recorded, taken for the pi
 
 ## The pre-conversion baseline protects migration
 
-[`BASELINE-M0.md`](BASELINE-M0.md) holds what
-`plans/plan-modulation-routing.md` (`plans/plan-modulation-routing.md` in the private archive) M0 captured before the
+[`BASELINE-M0.md`](BASELINE-M0.md) holds what step M0 captured before the
 modulation conversion begins: **≈ 206 ns/sample** through the plugin's own per-sample path at 48 kHz
 on the init patch, and **fifty reference digests**, one per factory sound. Both stop existing the
 moment the conversion starts, which is the whole reason they are committed rather than re-derived.
@@ -279,7 +275,7 @@ failed it before the fix, and every route amount before its readings.
 ## `editor`, `params` and `telemetry` are public
 
 They are `pub`, with the `Section` enum, its `SECTIONS`, `title()` and the card grouping the flow
-reads, so `apps/mxm-layout-lab` (`apps/mxm-layout-lab/AGENTS.md` in the private archive) can draw **these real cards**
+reads, so the layout lab can draw **these real cards**
 on its bench instead of copying the section code, which would then drift.
 
 It began as a branch-only change for that lab and **is now permanent**, because the reflowing layout
