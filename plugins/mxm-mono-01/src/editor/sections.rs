@@ -396,21 +396,23 @@ fn display(key: Leaf) -> Node<Leaf> {
 /// One target's routes, `SPACE_3` below what precedes it. A route stack is a composite with a rule
 /// of its own — its floor is every route revealed — so it states its size (`stack_size`).
 fn routes_leaf(ui: &Ui, params: &MxmMono01Params, target: usize) -> Node<Leaf> {
+    pad(SPACE_3, more_routes(ui, params, target))
+}
+
+/// A target's routes under another's: the body's own rhythm, so a run of them reads as one list.
+fn more_routes(ui: &Ui, params: &MxmMono01Params, target: usize) -> Node<Leaf> {
     let size = mxm_modulation_params::ui::stack_size(
         ui,
         mxm_mono_01_dsp::routing::TARGET_NAMES[target],
         &params.routes.each()[target].routes(target),
     );
-    pad(
-        SPACE_3,
-        leaf(
-            Leaf::Routes(target),
-            Kind::Custom {
-                min_width: size.x,
-                height: Height::Fixed(size.y),
-                fills: true,
-            },
-        ),
+    leaf(
+        Leaf::Routes(target),
+        Kind::Custom {
+            min_width: size.x,
+            height: Height::Fixed(size.y),
+            fills: true,
+        },
     )
 }
 
@@ -452,7 +454,7 @@ pub fn card(ui: &Ui, section: Section, params: &MxmMono01Params) -> Node<Leaf> {
                 spanning(knobs(ui, params, &[("bendrange", COMPACT)])),
             ),
             routes_leaf(ui, params, target::PITCH),
-            routes_leaf(ui, params, target::PULSE_WIDTH),
+            more_routes(ui, params, target::PULSE_WIDTH),
         ]),
         // Four sources, as sliders, because the point is comparing them: §7.1 prefers sliders
         // "where range and comparison matter more than compactness", and four levels read against
