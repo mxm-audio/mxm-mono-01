@@ -62,7 +62,7 @@ editor*): with `MXM_DEV_CC` in the process environment, CC 119 selects a categor
   DPI, user inspection and DAW gates remain open.
 - **Every card is a `mxm_ui::tree`** (`sections::card`, drawn by `sections::paint`): floors are
   computed, a card's ceiling is its floor, no card declares a usability minimum. Displays state their
-  size (`visuals::panel_height`), route stacks theirs (`mxm_modulation_params::ui::stack_size`).
+  size (`visuals::panel_height`), active route stacks theirs (`mxm_modulation_params::ui::active_stack_size`).
 - **The Advanced disclosure's state is egui's** (`disclosure_id("Advanced")`, CC 118 through
   `editor::set_advanced`); its body is reserved open, so opening it never grows the card.
 - `sections::draw` keeps its signature for the layout lab; `disclosed` is no longer read.
@@ -101,9 +101,11 @@ Four targets and eleven sources, declared in `mxm-mono-01-dsp`'s `routing` modul
   `a_control_map_role_never_points_at_a_dead_route`.
 - **The amplitude target scales the envelope rather than adding to it**; adding makes the voice's
   lifetime circular.
-- **Routing is drawn beneath the control it moves**, never in a footer; an empty target costs one
-  line and no border; a row ends in a **cross**, not a switch, and the cross sits on its slider's
-  track (`a_routes_remove_is_vertically_centred_on_its_sliders_track`).
+- **Routing is added from each modulatable control's tucked bare `+` trigger** (`Pulse width`,
+  `Tune`, `Cutoff`) or compact chip (`Amplitude +`), and active routes appear in a bordered group
+  at the bottom of the card (`active_stack`); an unrouted target takes zero vertical space while its
+  card reserves `route_min_width`; a row ends in a **cross**, not a switch, and the cross sits on
+  its slider's track (`a_routes_remove_is_vertically_centred_on_its_sliders_track`).
 - A route stack's floor is its widest row at its widest reading; the tree checks read **what was
   painted**, not only what the layout admits to.
 

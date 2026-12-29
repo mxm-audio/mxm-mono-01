@@ -269,8 +269,10 @@ pub enum Leaf {
     /// Nothing: the room beside a disclosure's body that makes the disclosure span its card, so
     /// its separator runs across the card as the hand-drawn one did.
     Span,
-    /// A target's route stack, by target.
+    /// A target's active route stack, by target.
     Routes(usize),
+    /// A compact `<panel>+` chip for a target with no dedicated control on its card.
+    ModChip(usize),
     MixerWaveform,
     FilterResponse,
     EnvelopeShape,
@@ -393,26 +395,70 @@ fn display(key: Leaf) -> Node<Leaf> {
     )
 }
 
-/// One target's routes, `SPACE_3` below what precedes it. A route stack is a composite with a rule
-/// of its own — its floor is every route revealed — so it states its size (`stack_size`).
-fn routes_leaf(ui: &Ui, params: &MxmMono01Params, target: usize) -> Node<Leaf> {
-    pad(SPACE_3, more_routes(ui, params, target))
+/// Active routes for `targets` on a card: unrouted targets take zero vertical space, while the
+/// card still reserves the route row's minimum width so adding one never widens the card.
+fn with_routes(
+    ui: &Ui,
+    params: &MxmMono01Params,
+    mut body: Vec<Node<Leaf>>,
+    targets: &[usize],
+) -> Node<Leaf> {
+    let mut first = true;
+    for &target in targets {
+        let target_routes = params.routes.each()[target].routes(target);
+        if target_routes
+            .iter()
+            .any(mxm_modulation_params::Route::is_present)
+        {
+            let size = mxm_modulation_params::ui::active_stack_size(
+                ui,
+                mxm_mono_01_dsp::routing::TARGET_NAMES[target],
+                &target_routes,
+            );
+            let node = leaf(
+                Leaf::Routes(target),
+                Kind::Custom {
+                    min_width: size.x,
+                    height: Height::Fixed(size.y),
+                    fills: true,
+                },
+            );
+            body.push(if first { pad(SPACE_3, node) } else { node });
+            first = false;
+        }
+    }
+    let route_floor = targets
+        .iter()
+        .map(|&target| {
+            mxm_modulation_params::ui::route_min_width(
+                ui,
+                mxm_mono_01_dsp::routing::TARGET_NAMES[target],
+                &params.routes.each()[target].routes(target),
+            )
+        })
+        .fold(0.0_f32, f32::max);
+    if route_floor > 0.0 {
+        tree::reserve(stack(body), vec![Node::Space(egui::vec2(route_floor, 0.0))])
+    } else {
+        stack(body)
+    }
 }
 
-/// A target's routes under another's: the body's own rhythm, so a run of them reads as one list.
-fn more_routes(ui: &Ui, params: &MxmMono01Params, target: usize) -> Node<Leaf> {
-    let size = mxm_modulation_params::ui::stack_size(
-        ui,
-        mxm_mono_01_dsp::routing::TARGET_NAMES[target],
-        &params.routes.each()[target].routes(target),
-    );
-    leaf(
-        Leaf::Routes(target),
-        Kind::Custom {
-            min_width: size.x,
-            height: Height::Fixed(size.y),
-            fills: true,
-        },
+/// The modulation target whose tucked `+` lives on knob `id`, if any.
+fn knob_target(id: &str) -> Option<usize> {
+    use mxm_mono_01_dsp::routing::target;
+    match id {
+        "tune" => Some(target::PITCH),
+        "pulsewidth" => Some(target::PULSE_WIDTH),
+        "cutoff" => Some(target::CUTOFF),
+        _ => None,
+    }
+}
+
+fn modulate_key(target: usize) -> String {
+    format!(
+        "modulate {}",
+        mxm_mono_01_dsp::routing::TARGET_NAMES[target].to_lowercase()
     )
 }
 
@@ -425,37 +471,40 @@ pub fn card(ui: &Ui, section: Section, params: &MxmMono01Params) -> Node<Leaf> {
         // Tune and the two PWM controls are all original SH-101 controls, and hiding an original
         // control is what makes an instrument stop being recognisable, so they are on the card.
         // Only parameters the original did not have go in Advanced.
-        Section::Oscillator => stack(vec![
-            switch(params, "oscrange"),
-            pad(
-                SPACE_3,
-                knobs(ui, params, &[("pulsewidth", STANDARD), ("glide", STANDARD)]),
-            ),
-            pad(
-                SPACE_3,
-                leaf(
-                    Leaf::SubShapes,
-                    Kind::Waves {
-                        label: Some(on_card("subtype", params).param.name().to_owned()),
-                        count: SUB_SHAPES.len(),
-                        marks: SUB_MARKS.iter().map(|m| (*m).to_owned()).collect(),
-                        beside: None,
-                    },
+        Section::Oscillator => with_routes(
+            ui,
+            params,
+            vec![
+                switch(params, "oscrange"),
+                pad(
+                    SPACE_3,
+                    knobs(ui, params, &[("pulsewidth", STANDARD), ("glide", STANDARD)]),
                 ),
-            ),
-            pad(SPACE_3, knobs(ui, params, &[("tune", COMPACT)])),
-            // §5's labelled disclosure: an expander, never a hover-reveal. §4.3 requires essential
-            // controls to stay reachable, and hidden-until-hover fails keyboard navigation outright
-            // — there is no hover to give.
-            tree::disclosure(
-                ui.ctx(),
-                ADVANCED,
-                ADVANCED_DESCRIPTION,
-                spanning(knobs(ui, params, &[("bendrange", COMPACT)])),
-            ),
-            routes_leaf(ui, params, target::PITCH),
-            more_routes(ui, params, target::PULSE_WIDTH),
-        ]),
+                pad(
+                    SPACE_3,
+                    leaf(
+                        Leaf::SubShapes,
+                        Kind::Waves {
+                            label: Some(on_card("subtype", params).param.name().to_owned()),
+                            count: SUB_SHAPES.len(),
+                            marks: SUB_MARKS.iter().map(|m| (*m).to_owned()).collect(),
+                            beside: None,
+                        },
+                    ),
+                ),
+                pad(SPACE_3, knobs(ui, params, &[("tune", COMPACT)])),
+                // §5's labelled disclosure: an expander, never a hover-reveal. §4.3 requires essential
+                // controls to stay reachable, and hidden-until-hover fails keyboard navigation outright
+                // — there is no hover to give.
+                tree::disclosure(
+                    ui.ctx(),
+                    ADVANCED,
+                    ADVANCED_DESCRIPTION,
+                    spanning(knobs(ui, params, &[("bendrange", COMPACT)])),
+                ),
+            ],
+            &[target::PITCH, target::PULSE_WIDTH],
+        ),
         // Four sources, as sliders, because the point is comparing them: §7.1 prefers sliders
         // "where range and comparison matter more than compactness", and four levels read against
         // each other are one picture where four knobs are four readings. §3.3: visualization first
@@ -479,14 +528,18 @@ pub fn card(ui: &Ui, section: Section, params: &MxmMono01Params) -> Node<Leaf> {
         // the three modulation amounts that once shared their row are routes now, drawn by the
         // stack below: the envelope, the LFO and the key are three of the eleven sources that can
         // reach this cutoff rather than the only three.
-        Section::Filter => stack(vec![
-            display(Leaf::FilterResponse),
-            pad(
-                SPACE_3,
-                knobs(ui, params, &[("cutoff", STANDARD), ("resonance", STANDARD)]),
-            ),
-            routes_leaf(ui, params, target::CUTOFF),
-        ]),
+        Section::Filter => with_routes(
+            ui,
+            params,
+            vec![
+                display(Leaf::FilterResponse),
+                pad(
+                    SPACE_3,
+                    knobs(ui, params, &[("cutoff", STANDARD), ("resonance", STANDARD)]),
+                ),
+            ],
+            &[target::CUTOFF],
+        ),
         // **The LFO, the envelope and the amplifier the envelope drives, as one card** (the owner,
         // 2026-09-24): hugged, the LFO was one knob and a shape row and the Amplifier one
         // switch and a stack. What the LFO *is* comes first — its depths live with their
@@ -498,42 +551,52 @@ pub fn card(ui: &Ui, section: Section, params: &MxmMono01Params) -> Node<Leaf> {
         // **Rate and shape are one question — how the LFO moves — so they sit on one row**, the
         // shapes on the rate knob's grid: label on its name line, shapes on its circle. The rate's
         // tempo sync is the quarter note beside it (`plans/plan-tempo-sync-controls.md`).
-        Section::LfoAndEnvelope => stack(vec![
-            row_gap(
-                ui.spacing().item_spacing.x,
-                vec![
-                    knobs(ui, params, &[("lforate", STANDARD)]),
-                    tree::switch_beside_knob(
-                        STANDARD,
-                        leaf(Leaf::Picture("lfosync"), Kind::SyncToggle),
-                    ),
-                    pad_all(
-                        0.0,
-                        SPACE_3,
-                        0.0,
-                        leaf(
-                            Leaf::LfoShapes,
-                            Kind::Waves {
-                                label: Some(on_card("lfowave", params).painted().to_owned()),
-                                count: LFO_SHAPES.len(),
-                                marks: Vec::new(),
-                                beside: Some(STANDARD),
-                            },
+        Section::LfoAndEnvelope => with_routes(
+            ui,
+            params,
+            vec![
+                row_gap(
+                    ui.spacing().item_spacing.x,
+                    vec![
+                        knobs(ui, params, &[("lforate", STANDARD)]),
+                        tree::switch_beside_knob(
+                            STANDARD,
+                            leaf(Leaf::Picture("lfosync"), Kind::SyncToggle),
                         ),
-                    ),
-                ],
-            ),
-            // The envelope reaching both the filter and the volume is the display's hover text,
-            // not a line on the card (the owner, 2026-09-27: no help text on the panel).
-            pad(SPACE_3, display(Leaf::EnvelopeShape)),
-            pad(
-                SPACE_3,
-                faders(ui, params, &["attack", "decay", "sustain", "release"]),
-            ),
-            pad(SPACE_2, switch(params, "retrigger")),
-            pad(SPACE_3, switch(params, "vcasource")),
-            routes_leaf(ui, params, target::AMPLITUDE),
-        ]),
+                        pad_all(
+                            0.0,
+                            SPACE_3,
+                            0.0,
+                            leaf(
+                                Leaf::LfoShapes,
+                                Kind::Waves {
+                                    label: Some(on_card("lfowave", params).painted().to_owned()),
+                                    count: LFO_SHAPES.len(),
+                                    marks: Vec::new(),
+                                    beside: Some(STANDARD),
+                                },
+                            ),
+                        ),
+                    ],
+                ),
+                // The envelope reaching both the filter and the volume is the display's hover text,
+                // not a line on the card (the owner, 2026-09-27: no help text on the panel).
+                pad(SPACE_3, display(Leaf::EnvelopeShape)),
+                pad(
+                    SPACE_3,
+                    faders(ui, params, &["attack", "decay", "sustain", "release"]),
+                ),
+                pad(SPACE_2, switch(params, "retrigger")),
+                pad(SPACE_3, switch(params, "vcasource")),
+                leaf(
+                    Leaf::ModChip(target::AMPLITUDE),
+                    Kind::ModChip {
+                        label: mxm_mono_01_dsp::routing::TARGET_NAMES[target::AMPLITUDE].to_owned(),
+                    },
+                ),
+            ],
+            &[target::AMPLITUDE],
+        ),
     }
 }
 
@@ -580,6 +643,21 @@ pub fn paint(ui: &mut Ui, tokens: &Tokens, leaf: &Leaf, rect: Rect, live: &mut L
                     division.label(),
                 ),
                 None => bound.knob(ui, tokens, setter, size, rect.width(), live.entries),
+            }
+            if live.entries.get(id).and_then(Option::as_ref).is_none()
+                && let Some(target) = knob_target(id)
+            {
+                let name = mxm_mono_01_dsp::routing::TARGET_NAMES[target];
+                mxm_modulation_params::ui::trigger_on_knob(
+                    ui,
+                    tokens,
+                    rect,
+                    size,
+                    &modulate_key(target),
+                    name,
+                    &params.routes.each()[target].routes(target),
+                    setter,
+                );
             }
         }
         Leaf::Picture(id) => {
@@ -642,6 +720,18 @@ pub fn paint(ui: &mut Ui, tokens: &Tokens, leaf: &Leaf, rect: Rect, live: &mut L
             );
         }
         Leaf::Routes(target) => routes(ui, tokens, target, params, setter, live.entries),
+        Leaf::ModChip(target) => {
+            let name = mxm_mono_01_dsp::routing::TARGET_NAMES[target];
+            mxm_modulation_params::ui::chip(
+                ui,
+                tokens,
+                &modulate_key(target),
+                name,
+                name,
+                &params.routes.each()[target].routes(target),
+                setter,
+            );
+        }
         Leaf::Span => {}
         Leaf::MixerWaveform => visuals::mixer_waveform(
             ui,
@@ -726,7 +816,7 @@ fn routes(
 ) {
     let target_routes = params.routes.each()[target];
     let entry = text_entry.entry("routes").or_default();
-    mxm_modulation_params::ui::stack(
+    mxm_modulation_params::ui::active_stack(
         ui,
         tokens,
         mxm_mono_01_dsp::routing::TARGET_NAMES[target],
